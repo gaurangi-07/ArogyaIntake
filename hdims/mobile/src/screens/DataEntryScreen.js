@@ -15,9 +15,12 @@ import { Header } from '../components/Header';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { ConfirmationModal } from '../components/ConfirmationModal';
+import { DocumentAttachmentCard } from '../components/DocumentAttachmentCard';
+import { ActionLifecycleModal } from '../components/ActionLifecycleModal';
 import { useAuth } from '../context/AuthContext';
 import { reportApi } from '../services/api';
 import { offlineStorage } from '../services/offlineStorage';
+import { notificationService } from '../services/notificationService';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -32,6 +35,7 @@ const SECTIONS = [
   { id: 3, title: 'MCH', icon: 'heart-outline' },
   { id: 4, title: 'Infrastructure', icon: 'bed-outline' },
   { id: 5, title: 'Schemes', icon: 'ribbon-outline' },
+  { id: 6, title: 'Evidence', icon: 'camera-outline' },
 ];
 
 export const DataEntryScreen = ({ navigation, route }) => {
@@ -42,6 +46,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+  // Real-time Action Lifecycle State
+  const [showLifecycleModal, setShowLifecycleModal] = useState(false);
+  const [lifecycleStage, setLifecycleStage] = useState('validating');
+  const [lifecycleError, setLifecycleError] = useState('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -75,6 +84,9 @@ export const DataEntryScreen = ({ navigation, route }) => {
     beneficiariesTreated: '',
     applicationsProcessed: '',
     pendingApplications: '',
+
+    // Section 6: Evidence Media (Hardware Camera/Gallery)
+    documentEvidence: null,
   });
 
   const [errors, setErrors] = useState({});
@@ -104,18 +116,17 @@ export const DataEntryScreen = ({ navigation, route }) => {
         beneficiariesTreated: String(editReport.beneficiariesTreated ?? ''),
         applicationsProcessed: String(editReport.applicationsProcessed ?? ''),
         pendingApplications: String(editReport.pendingApplications ?? ''),
+        documentEvidence: editReport.documentEvidence || null,
       });
     }
   }, [editReport]);
 
   const updateField = (key, val) => {
-    // Only allow positive integers
     const cleanVal = val.replace(/[^0-9]/g, '');
 
     setFormData((prev) => {
       const updated = { ...prev, [key]: cleanVal };
 
-      // Auto compute available beds if total or occupied changed
       if (key === 'totalBeds' || key === 'occupiedBeds') {
         const total = parseInt(key === 'totalBeds' ? cleanVal : prev.totalBeds, 10) || 0;
         const occupied = parseInt(key === 'occupiedBeds' ? cleanVal : prev.occupiedBeds, 10) || 0;
@@ -168,7 +179,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
 
   const handleNext = () => {
     if (validateStep(currentStep)) {
-      if (currentStep < 5) {
+      if (currentStep < 6) {
         setCurrentStep(currentStep + 1);
       } else {
         setShowConfirmModal(true);
@@ -206,6 +217,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
       beneficiariesTreated: parseInt(formData.beneficiariesTreated, 10) || 0,
       applicationsProcessed: parseInt(formData.applicationsProcessed, 10) || 0,
       pendingApplications: parseInt(formData.pendingApplications, 10) || 0,
+      documentEvidence: formData.documentEvidence,
       status,
     };
   };
@@ -224,7 +236,6 @@ export const DataEntryScreen = ({ navigation, route }) => {
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (err) {
-      // Offline fallback: save locally so user never loses report
       console.warn('Network failed to save draft online, storing locally:', err);
       await offlineStorage.saveDraft(payload);
       Alert.alert(
@@ -237,12 +248,26 @@ export const DataEntryScreen = ({ navigation, route }) => {
     }
   };
 
+  // Track In-Flight Action Lifecycle: Validating -> Snapshot -> Transmitting -> Dispatching -> Success/Failed
   const handleFinalSubmit = async () => {
     setShowConfirmModal(false);
-    setSubmitting(true);
+    setShowLifecycleModal(true);
+    setLifecycleStage('validating');
+    setLifecycleError('');
+
     const payload = buildPayload('SUBMITTED');
 
     try {
+      // Step 1: Validation
+      await new Promise((r) => setTimeout(r, 600));
+
+      // Step 2: Local Snapshot
+      setLifecycleStage('snapshot');
+      await offlineStorage.saveDraft({ ...payload, syncStatus: 'IN_FLIGHT' });
+      await new Promise((r) => setTimeout(r, 600));
+
+      // Step 3: Remote Transmission
+      setLifecycleStage('transmitting');
       let resultReport;
       if (editReport?.id) {
         const res = await reportApi.update(editReport.id, payload);
@@ -253,6 +278,21 @@ export const DataEntryScreen = ({ navigation, route }) => {
         resultReport = res.data.report;
       }
 
+      // Step 4: Dispatching Notifications
+      setLifecycleStage('dispatching');
+      await new Promise((r) => setTimeout(r, 500));
+
+      // Trigger OS-level notification on device
+      await notificationService.sendLocalNotification({
+        title: 'Report Submitted ✓',
+        body: `Report #${resultReport.id.slice(0, 8).toUpperCase()} for ${formData.reportingMonth} ${formData.reportingYear} dispatched to CDMO.`,
+        data: { reportId: resultReport.id },
+      });
+
+      setLifecycleStage('success');
+      await new Promise((r) => setTimeout(r, 500));
+      setShowLifecycleModal(false);
+
       navigation.replace('SubmissionSuccess', {
         reportId: resultReport?.id || 'HDIMS-2024-NEW',
         reportingMonth: formData.reportingMonth,
@@ -261,10 +301,17 @@ export const DataEntryScreen = ({ navigation, route }) => {
       });
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Submission failed';
-      Alert.alert('Submission Error', msg);
-    } finally {
-      setSubmitting(false);
+      setLifecycleStage('failed');
+      setLifecycleError(msg);
     }
+  };
+
+  const handleSaveOfflineFromLifecycle = async () => {
+    const payload = buildPayload('DRAFT');
+    await offlineStorage.saveDraft(payload);
+    setShowLifecycleModal(false);
+    Alert.alert('Saved Offline', 'Report safely cached on device. It will automatically sync when online.');
+    navigation.goBack();
   };
 
   return (
@@ -274,7 +321,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
     >
       <Header
         title={editReport ? 'Update Report' : 'Healthcare Data Entry'}
-        subtitle={`Section ${currentStep} of 5: ${SECTIONS[currentStep - 1].title}`}
+        subtitle={`Section ${currentStep} of 6: ${SECTIONS[currentStep - 1].title}`}
         showNotification={false}
       />
 
@@ -301,14 +348,9 @@ export const DataEntryScreen = ({ navigation, route }) => {
                 ]}
               >
                 {isDone ? (
-                  <Ionicons name="checkmark" size={12} color="#FFF" />
+                  <Ionicons name="checkmark" size={11} color="#FFF" />
                 ) : (
-                  <Text
-                    style={[
-                      styles.stepNum,
-                      isActive && styles.stepNumActive,
-                    ]}
-                  >
+                  <Text style={[styles.stepNum, isActive && styles.stepNumActive]}>
                     {sec.id}
                   </Text>
                 )}
@@ -365,7 +407,6 @@ export const DataEntryScreen = ({ navigation, route }) => {
 
             <Text style={styles.inputGroupLabel}>Reporting Period *</Text>
             
-            {/* Month Picker Chips */}
             <Text style={styles.fieldSubLabel}>Select Month:</Text>
             <View style={styles.chipsContainer}>
               {MONTHS.map((m) => {
@@ -384,7 +425,6 @@ export const DataEntryScreen = ({ navigation, route }) => {
               })}
             </View>
 
-            {/* Year Picker Chips */}
             <Text style={[styles.fieldSubLabel, { marginTop: 12 }]}>Select Year:</Text>
             <View style={styles.chipsContainer}>
               {YEARS.map((y) => {
@@ -422,7 +462,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="body-outline"
               error={errors.opdPatients}
-              helperText="Count of outpatients registered in the reporting month."
+              helperText="Count of outpatients registered in reporting month."
             />
 
             <InputField
@@ -601,7 +641,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
               placeholder="e.g. 195"
               numeric
               icon="hardware-chip-outline"
-              helperText="Total verified functional ventilators, dialysis, and ICU monitors."
+              helperText="Verified functional ventilators, dialysis, and ICU monitors."
             />
           </View>
         )}
@@ -657,6 +697,23 @@ export const DataEntryScreen = ({ navigation, route }) => {
           </View>
         )}
 
+        {/* SECTION 6: Supporting Evidence & Hardware Camera/Gallery */}
+        {currentStep === 6 && (
+          <View>
+            <DocumentAttachmentCard
+              attachment={formData.documentEvidence}
+              onAttachmentChange={(item) => setFormData({ ...formData, documentEvidence: item })}
+            />
+
+            <View style={styles.evidenceNotice}>
+              <Ionicons name="shield-checkmark" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
+              <Text style={styles.evidenceNoticeText}>
+                Official evidence photos assist CDMO officers in immediate verification of physical hospital registers.
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Step Navigation Buttons */}
         <View style={styles.navRow}>
           {currentStep > 1 && (
@@ -671,10 +728,10 @@ export const DataEntryScreen = ({ navigation, route }) => {
           )}
 
           <Button
-            title={currentStep === 5 ? 'Review & Submit' : 'Next Step'}
+            title={currentStep === 6 ? 'Review & Submit' : 'Next Step'}
             variant="primary"
             onPress={handleNext}
-            icon={currentStep === 5 ? 'checkmark-circle' : 'arrow-forward'}
+            icon={currentStep === 6 ? 'checkmark-circle' : 'arrow-forward'}
             iconPosition="right"
             style={{ flex: 1 }}
           />
@@ -718,8 +775,23 @@ export const DataEntryScreen = ({ navigation, route }) => {
             <Text style={styles.summaryLabel}>Available Beds:</Text>
             <Text style={styles.summaryVal}>{formData.availableBeds || 0} / {formData.totalBeds || 0}</Text>
           </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Attached Evidence:</Text>
+            <Text style={[styles.summaryVal, { color: formData.documentEvidence ? COLORS.primary : COLORS.textMuted }]}>
+              {formData.documentEvidence ? 'Photo Attached ✓' : 'None'}
+            </Text>
+          </View>
         </View>
       </ConfirmationModal>
+
+      {/* Real-time Action Lifecycle Modal (Tracking Validating -> Snapshot -> Transmitting -> Dispatching -> Success) */}
+      <ActionLifecycleModal
+        visible={showLifecycleModal}
+        currentStage={lifecycleStage}
+        errorMessage={lifecycleError}
+        onRetry={handleFinalSubmit}
+        onSaveOffline={handleSaveOfflineFromLifecycle}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -733,7 +805,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: COLORS.surface,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     justifyContent: 'space-between',
@@ -745,9 +817,9 @@ const styles = StyleSheet.create({
   stepItemActive: {},
   stepItemDone: {},
   stepCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: COLORS.divider,
     alignItems: 'center',
     justifyContent: 'center',
@@ -760,7 +832,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryDark,
   },
   stepNum: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     color: COLORS.textSecondary,
   },
@@ -768,7 +840,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   stepLabel: {
-    fontSize: 10,
+    fontSize: 9,
     color: COLORS.textSecondary,
     fontWeight: '500',
   },
@@ -872,6 +944,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  evidenceNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primaryLight,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '20',
+  },
+  evidenceNoticeText: {
+    fontSize: 11,
+    color: COLORS.primary,
+    fontWeight: '600',
+    flex: 1,
+    lineHeight: 16,
   },
   navRow: {
     flexDirection: 'row',

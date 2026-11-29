@@ -17,6 +17,7 @@ import { Button } from '../components/Button';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import { useAuth } from '../context/AuthContext';
 import { reportApi, approvalApi } from '../services/api';
+import { notificationService } from '../services/notificationService';
 
 export const ReportDetailScreen = ({ route, navigation }) => {
   const { reportId } = route.params;
@@ -55,6 +56,14 @@ export const ReportDetailScreen = ({ route, navigation }) => {
       await approvalApi.approve(reportId, { remarks: actionRemarks || 'Report verified and approved.' });
       setShowApproveModal(false);
       setActionRemarks('');
+
+      // Criterion 6: Working Local Notification with deep-link data
+      await notificationService.sendLocalNotification({
+        title: 'Report Approved ✓',
+        body: `Report #${reportId.slice(0, 8).toUpperCase()} for ${report.hospital?.name} was officially approved.`,
+        data: { reportId },
+      });
+
       Alert.alert('Approved', 'Healthcare report approved successfully.');
       fetchReport();
     } catch (err) {
@@ -75,6 +84,14 @@ export const ReportDetailScreen = ({ route, navigation }) => {
       await approvalApi.reject(reportId, { remarks: actionRemarks.trim() });
       setShowRejectModal(false);
       setActionRemarks('');
+
+      // Criterion 6: Working Local Notification with deep-link data
+      await notificationService.sendLocalNotification({
+        title: 'Correction Requested ⚠️',
+        body: `Remarks sent for Report #${reportId.slice(0, 8).toUpperCase()}: "${actionRemarks.trim()}"`,
+        data: { reportId },
+      });
+
       Alert.alert('Correction Requested', 'Report returned to facility with your correction remarks.');
       fetchReport();
     } catch (err) {

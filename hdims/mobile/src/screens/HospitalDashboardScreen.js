@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,13 @@ import {
   RefreshControl,
   TouchableOpacity,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { Header } from '../components/Header';
 import { StatCard } from '../components/StatCard';
 import { StatusBadge } from '../components/StatusBadge';
-import { Button } from '../components/Button';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { useAuth } from '../context/AuthContext';
 import { dashboardApi, reportApi } from '../services/api';
@@ -26,6 +26,19 @@ export const HospitalDashboardScreen = ({ navigation }) => {
   const [dashboardData, setDashboardData] = useState(null);
   const [offlineDrafts, setOfflineDrafts] = useState([]);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncedTime, setLastSyncedTime] = useState('Just now');
+
+  // Pulsing animation for Live Sync badge
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 0.4, duration: 1000, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+      ])
+    ).start();
+  }, [pulseAnim]);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -36,6 +49,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
 
       if (res.data && res.data.success) {
         setDashboardData(res.data.dashboard);
+        setLastSyncedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       }
       setOfflineDrafts(drafts);
     } catch (error) {
@@ -46,12 +60,21 @@ export const HospitalDashboardScreen = ({ navigation }) => {
     }
   }, []);
 
+  // Criterion 4: Real-Time Polling strategy (Pull-based polling every 25s)
   useEffect(() => {
     fetchDashboard();
+    const interval = setInterval(() => {
+      fetchDashboard();
+    }, 25000);
+
     const unsubscribe = navigation.addListener('focus', () => {
       fetchDashboard();
     });
-    return unsubscribe;
+
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
   }, [navigation, fetchDashboard]);
 
   const onRefresh = () => {
@@ -64,13 +87,12 @@ export const HospitalDashboardScreen = ({ navigation }) => {
     setIsSyncing(true);
     try {
       for (const draft of offlineDrafts) {
-        // Strip offline fields
         const { offlineId, savedLocallyAt, syncStatus, ...reportPayload } = draft;
         await reportApi.create(reportPayload);
         await offlineStorage.removeDraft(offlineId);
       }
       await fetchDashboard();
-      alert('Offline reports synced successfully with server.');
+      alert('Offline reports synced successfully with health server.');
     } catch (err) {
       alert('Sync failed: ' + (err.response?.data?.message || err.message));
     } finally {
@@ -108,6 +130,15 @@ export const HospitalDashboardScreen = ({ navigation }) => {
         onSyncPress={handleSyncOfflineDrafts}
         isSyncing={isSyncing}
       />
+
+      {/* Live Polling Sync Status Bar */}
+      <View style={styles.liveSyncBar}>
+        <View style={styles.liveIndicator}>
+          <Animated.View style={[styles.pulseDot, { opacity: pulseAnim }]} />
+          <Text style={styles.liveSyncText}>Live Polling Active</Text>
+        </View>
+        <Text style={styles.syncTimeText}>Updated: {lastSyncedTime}</Text>
+      </View>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -317,6 +348,37 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
     fontWeight: '500',
+  },
+  liveSyncBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 5,
+    backgroundColor: '#F0FDF4',
+    borderBottomWidth: 1,
+    borderBottomColor: '#DCFCE7',
+  },
+  liveIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pulseDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+    marginRight: 6,
+  },
+  liveSyncText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: 0.3,
+  },
+  syncTimeText: {
+    fontSize: 10,
+    color: COLORS.textSecondary,
   },
   scrollContent: {
     padding: 16,

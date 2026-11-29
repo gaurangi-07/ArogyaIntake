@@ -3,18 +3,20 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS, RADIUS } from '../utils/theme';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export const Header = ({ title, subtitle, showNotification = true, unreadCount = 0, onNotificationPress }) => {
   const { user } = useAuth();
+  const { language, toggleLanguage, t } = useLanguage();
 
   const getRoleLabel = (role) => {
     switch (role) {
       case 'HOSPITAL_STAFF':
-        return 'Hospital Level';
+        return t('roleHospital');
       case 'DISTRICT_OFFICER':
-        return 'District Level';
+        return t('roleDistrict');
       case 'SUPER_ADMIN':
-        return 'State / UT Level';
+        return t('roleAdmin');
       default:
         return 'Healthcare Officer';
     }
@@ -25,13 +27,19 @@ export const Header = ({ title, subtitle, showNotification = true, unreadCount =
       <View style={styles.topBar}>
         <View style={styles.govtBadgeContainer}>
           <View style={styles.emblemDot} />
-          <Text style={styles.govtText}>GOVT. OF NCT OF DELHI</Text>
+          <Text style={styles.govtText}>{t('govtHeader')}</Text>
         </View>
-        {user?.role && (
-          <View style={styles.rolePill}>
-            <Text style={styles.rolePillText}>{getRoleLabel(user.role)}</Text>
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity style={styles.langPill} onPress={toggleLanguage} activeOpacity={0.7}>
+            <Ionicons name="language-outline" size={12} color={COLORS.primary} style={{ marginRight: 3 }} />
+            <Text style={styles.langPillText}>{language === 'hi' ? 'हिंदी' : 'EN'}</Text>
+          </TouchableOpacity>
+          {user?.role && (
+            <View style={[styles.rolePill, { marginLeft: 6 }]}>
+              <Text style={styles.rolePillText}>{getRoleLabel(user.role)}</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       <View style={styles.mainRow}>
@@ -101,6 +109,21 @@ const styles = StyleSheet.create({
   rolePillText: {
     fontSize: 10,
     fontWeight: '600',
+    color: COLORS.primary,
+  },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '50',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  langPillText: {
+    fontSize: 10,
+    fontWeight: '800',
     color: COLORS.primary,
   },
   mainRow: {

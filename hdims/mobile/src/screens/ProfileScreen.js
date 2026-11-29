@@ -14,10 +14,12 @@ import { Header } from '../components/Header';
 import { Button } from '../components/Button';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { authApi } from '../services/api';
 
 export const ProfileScreen = () => {
   const { user, logout } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -66,8 +68,8 @@ export const ProfileScreen = () => {
   return (
     <View style={styles.container}>
       <Header
-        title="Official Profile"
-        subtitle="Identity & Role Credentials"
+        title={t('profileTitle')}
+        subtitle={t('profileSub')}
         showNotification={false}
       />
 
@@ -82,18 +84,61 @@ export const ProfileScreen = () => {
           <Text style={styles.userEmail}>{user?.email}</Text>
         </View>
 
+        {/* Language Selection Card */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>{t('appLanguageSetting')}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TouchableOpacity
+              style={[
+                {
+                  flex: 1,
+                  paddingVertical: 10,
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1.5,
+                  borderColor: language === 'en' ? COLORS.primary : COLORS.border,
+                  backgroundColor: language === 'en' ? COLORS.primaryLight : COLORS.background,
+                  alignItems: 'center',
+                },
+              ]}
+              onPress={() => setLanguage('en')}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: language === 'en' ? COLORS.primary : COLORS.text }}>
+                English
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                {
+                  flex: 1,
+                  paddingVertical: 10,
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1.5,
+                  borderColor: language === 'hi' ? COLORS.primary : COLORS.border,
+                  backgroundColor: language === 'hi' ? COLORS.primaryLight : COLORS.background,
+                  alignItems: 'center',
+                },
+              ]}
+              onPress={() => setLanguage('hi')}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: language === 'hi' ? COLORS.primary : COLORS.text }}>
+                हिंदी (Hindi)
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Official Details List */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>GOVERNMENT DESIGNATION DETAILS</Text>
+          <Text style={styles.sectionTitle}>{t('govtDesignationDetails')}</Text>
 
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Employee ID</Text>
+            <Text style={styles.detailLabel}>{t('employeeId')}</Text>
             <Text style={styles.detailValue}>{user?.employeeId || 'N/A'}</Text>
           </View>
           <View style={styles.divider} />
 
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Designation</Text>
+            <Text style={styles.detailLabel}>{t('designation')}</Text>
             <Text style={styles.detailValue}>{user?.designation || 'Medical Officer'}</Text>
           </View>
           <View style={styles.divider} />
@@ -101,7 +146,7 @@ export const ProfileScreen = () => {
           {user?.hospital?.name && (
             <>
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Assigned Hospital</Text>
+                <Text style={styles.detailLabel}>{t('assignedHospital')}</Text>
                 <Text style={[styles.detailValue, { maxWidth: 200, textAlign: 'right' }]}>
                   {user.hospital.name}
                 </Text>
@@ -109,7 +154,7 @@ export const ProfileScreen = () => {
               <View style={styles.divider} />
 
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Facility ID</Text>
+                <Text style={styles.detailLabel}>{t('facilityId')}</Text>
                 <Text style={styles.detailValue}>{user.hospital.facilityCode}</Text>
               </View>
               <View style={styles.divider} />
@@ -117,7 +162,7 @@ export const ProfileScreen = () => {
           )}
 
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>District</Text>
+            <Text style={styles.detailLabel}>{t('district')}</Text>
             <Text style={styles.detailValue}>
               {user?.hospital?.district?.name || user?.district?.name || 'All Districts (State UT)'}
             </Text>
@@ -125,14 +170,14 @@ export const ProfileScreen = () => {
           <View style={styles.divider} />
 
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Department</Text>
-            <Text style={styles.detailValue}>Health & Family Welfare, GNCTD</Text>
+            <Text style={styles.detailLabel}>{t('department')}</Text>
+            <Text style={styles.detailValue}>{t('deptFull')}</Text>
           </View>
         </View>
 
         {/* Security & Actions */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>ACCOUNT ACTIONS</Text>
+          <Text style={styles.sectionTitle}>{t('accountActions')}</Text>
 
           <TouchableOpacity
             style={styles.actionRow}
@@ -141,7 +186,7 @@ export const ProfileScreen = () => {
           >
             <View style={styles.actionLeft}>
               <Ionicons name="key-outline" size={20} color={COLORS.primary} style={{ marginRight: 12 }} />
-              <Text style={styles.actionText}>Change Password</Text>
+              <Text style={styles.actionText}>{t('changePassword')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={COLORS.textSecondary} />
           </TouchableOpacity>
@@ -155,7 +200,7 @@ export const ProfileScreen = () => {
           >
             <View style={styles.actionLeft}>
               <Ionicons name="log-out-outline" size={20} color={COLORS.error} style={{ marginRight: 12 }} />
-              <Text style={[styles.actionText, { color: COLORS.error }]}>Log Out of HDIMS</Text>
+              <Text style={[styles.actionText, { color: COLORS.error }]}>{t('logoutBtn')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={COLORS.error} />
           </TouchableOpacity>

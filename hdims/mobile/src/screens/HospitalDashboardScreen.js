@@ -17,11 +17,13 @@ import { StatusBadge } from '../components/StatusBadge';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { InsightsSection } from '../components/InsightsSection';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { dashboardApi, reportApi } from '../services/api';
 import { offlineStorage } from '../services/offlineStorage';
 
 export const HospitalDashboardScreen = ({ navigation }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
@@ -120,8 +122,8 @@ export const HospitalDashboardScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <Header
-        title="Hospital Dashboard"
-        subtitle="Performance & Reporting Center"
+        title={t('hospitalDashboardTitle')}
+        subtitle={t('hospitalDashboardSub')}
         unreadCount={unreadNotifs}
         onNotificationPress={() => navigation.navigate('Notifications')}
       />
@@ -136,9 +138,9 @@ export const HospitalDashboardScreen = ({ navigation }) => {
       <View style={styles.liveSyncBar}>
         <View style={styles.liveIndicator}>
           <Animated.View style={[styles.pulseDot, { opacity: pulseAnim }]} />
-          <Text style={styles.liveSyncText}>Live Polling Active</Text>
+          <Text style={styles.liveSyncText}>{t('livePolling')}</Text>
         </View>
-        <Text style={styles.syncTimeText}>Updated: {lastSyncedTime}</Text>
+        <Text style={styles.syncTimeText}>{lastSyncedTime}</Text>
       </View>
 
       <ScrollView
@@ -155,7 +157,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
               <Ionicons name="business" size={24} color={COLORS.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.welcomeUser}>Welcome, {user?.name || 'Medical Officer'}</Text>
+              <Text style={styles.welcomeUser}>{t('welcomePrefix')}, {user?.name || 'Medical Officer'}</Text>
               <Text style={styles.facilityName} numberOfLines={2}>
                 {hospital.name || 'Lok Nayak Hospital (LNJP)'}
               </Text>
@@ -164,17 +166,17 @@ export const HospitalDashboardScreen = ({ navigation }) => {
 
           <View style={styles.facilityMetaRow}>
             <View style={styles.facilityMetaItem}>
-              <Text style={styles.metaLabel}>Facility ID</Text>
+              <Text style={styles.metaLabel}>{t('facilityId')}</Text>
               <Text style={styles.metaValue}>{hospital.facilityCode || 'DL-HOS-001'}</Text>
             </View>
             <View style={styles.metaDivider} />
             <View style={styles.facilityMetaItem}>
-              <Text style={styles.metaLabel}>District</Text>
+              <Text style={styles.metaLabel}>{t('district')}</Text>
               <Text style={styles.metaValue}>{hospital.district || 'Central Delhi'}</Text>
             </View>
             <View style={styles.metaDivider} />
             <View style={styles.facilityMetaItem}>
-              <Text style={styles.metaLabel}>Reporting Period</Text>
+              <Text style={styles.metaLabel}>{t('reportingPeriod')}</Text>
               <Text style={[styles.metaValue, { color: COLORS.accent }]}>
                 {currentMonth} {currentYear}
               </Text>
@@ -183,7 +185,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
         </View>
 
         {/* 4 Statistics Cards */}
-        <Text style={styles.sectionHeading}>KEY HEALTH METRICS</Text>
+        <Text style={styles.sectionHeading}>{t('keyMetrics')}</Text>
         <View style={styles.statsGrid}>
           <View style={styles.statCol}>
             <StatCard
@@ -191,8 +193,8 @@ export const HospitalDashboardScreen = ({ navigation }) => {
               iconColor="#16834A"
               iconBg="#E8F5E9"
               value={stats.totalOpdPatients?.toLocaleString() ?? '0'}
-              label="Total OPD"
-              subtitle="Outpatient visits"
+              label={t('totalOpd')}
+              subtitle={t('outpatientVisits')}
               accentColor="#16834A"
             />
           </View>
@@ -202,8 +204,8 @@ export const HospitalDashboardScreen = ({ navigation }) => {
               iconColor="#2563EB"
               iconBg="#EFF6FF"
               value={stats.totalIpdPatients?.toLocaleString() ?? '0'}
-              label="Total IPD"
-              subtitle="Inpatient admissions"
+              label={t('totalIpd')}
+              subtitle={t('inpatientAdmissions')}
               accentColor="#2563EB"
             />
           </View>
@@ -213,7 +215,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
               iconColor="#D97706"
               iconBg="#FEF3C7"
               value={stats.availableBeds?.toLocaleString() ?? '0'}
-              label="Available Beds"
+              label={t('availableBeds')}
               subtitle={`Total: ${stats.totalBeds || 0}`}
               accentColor="#D97706"
             />
@@ -224,7 +226,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
               iconColor="#7C3AED"
               iconBg="#F5F3FF"
               value={stats.reportsSubmitted ?? '0'}
-              label="Reports Filed"
+              label={t('reportsFiled')}
               subtitle={`Approved: ${stats.approvedReports || 0}`}
               accentColor="#7C3AED"
             />
@@ -232,7 +234,7 @@ export const HospitalDashboardScreen = ({ navigation }) => {
         </View>
 
         {/* Quick Actions */}
-        <Text style={styles.sectionHeading}>QUICK ACTIONS</Text>
+        <Text style={styles.sectionHeading}>{t('quickActions')}</Text>
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={[styles.actionCard, { backgroundColor: COLORS.primary }]}
@@ -242,8 +244,8 @@ export const HospitalDashboardScreen = ({ navigation }) => {
             <View style={styles.actionIconCircleWhite}>
               <Ionicons name="add" size={24} color={COLORS.primary} />
             </View>
-            <Text style={styles.actionTitleWhite}>Add New Report</Text>
-            <Text style={styles.actionSubWhite}>Submit monthly metrics</Text>
+            <Text style={styles.actionTitleWhite}>{t('addNewReport')}</Text>
+            <Text style={styles.actionSubWhite}>{t('submitMonthlyMetrics')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -254,8 +256,8 @@ export const HospitalDashboardScreen = ({ navigation }) => {
             <View style={styles.actionIconCircleGreen}>
               <Ionicons name="folder-open-outline" size={20} color={COLORS.primary} />
             </View>
-            <Text style={styles.actionTitle}>View Reports</Text>
-            <Text style={styles.actionSub}>Check submission history</Text>
+            <Text style={styles.actionTitle}>{t('viewReports')}</Text>
+            <Text style={styles.actionSub}>{t('checkSubmissionHistory')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -267,9 +269,9 @@ export const HospitalDashboardScreen = ({ navigation }) => {
 
         {/* Recent Submissions */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionHeading}>RECENT SUBMISSIONS</Text>
+          <Text style={styles.sectionHeading}>{t('recentSubmissions')}</Text>
           <TouchableOpacity onPress={() => navigation.navigate('ReportsTab')}>
-            <Text style={styles.seeAllText}>View All</Text>
+            <Text style={styles.seeAllText}>{t('viewAll')}</Text>
           </TouchableOpacity>
         </View>
 

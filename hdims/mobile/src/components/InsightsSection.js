@@ -2,8 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
+import { useLanguage } from '../context/LanguageContext';
 
 export const InsightsSection = ({ insights = [], onAskAiPress }) => {
+  const { t } = useLanguage();
   const getSeverityStyle = (severity) => {
     switch (severity) {
       case 'critical':
@@ -39,12 +41,12 @@ export const InsightsSection = ({ insights = [], onAskAiPress }) => {
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <Ionicons name="sparkles" size={16} color={COLORS.primary} style={{ marginRight: 6 }} />
-          <Text style={styles.sectionHeading}>ACTIONABLE HEALTH INSIGHTS</Text>
+          <Text style={styles.sectionHeading}>{t('actionableInsights')}</Text>
         </View>
         {onAskAiPress && (
           <TouchableOpacity style={styles.askChip} onPress={onAskAiPress} activeOpacity={0.8}>
             <Ionicons name="chatbubbles" size={13} color="#FFFFFF" style={{ marginRight: 5 }} />
-            <Text style={styles.askChipText}>Ask SwasthyaSetu AI</Text>
+            <Text style={styles.askChipText}>{t('askAiBtn')}</Text>
           </TouchableOpacity>
         )}
       </View>

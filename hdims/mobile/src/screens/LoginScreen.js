@@ -14,9 +14,11 @@ import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export const LoginScreen = () => {
   const { login } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -80,6 +82,38 @@ export const LoginScreen = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Language Switcher Strip */}
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: COLORS.surface, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.border, padding: 3 }}>
+            <TouchableOpacity
+              onPress={() => setLanguage('en')}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 4,
+                borderRadius: RADIUS.full,
+                backgroundColor: language === 'en' ? COLORS.primary : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: language === 'en' ? '#FFF' : COLORS.textSecondary }}>
+                English
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setLanguage('hi')}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 4,
+                borderRadius: RADIUS.full,
+                backgroundColor: language === 'hi' ? COLORS.primary : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: language === 'hi' ? '#FFF' : COLORS.textSecondary }}>
+                हिंदी
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Header Branding */}
         <View style={styles.header}>
           <View style={styles.logoRow}>
@@ -87,20 +121,20 @@ export const LoginScreen = () => {
               <Ionicons name="pulse" size={32} color={COLORS.primary} />
             </View>
             <View style={styles.titleColumn}>
-              <Text style={styles.brandTitle}>HDIMS</Text>
-              <Text style={styles.brandSubtitle}>Health Data Information & Management</Text>
+              <Text style={styles.brandTitle}>{t('appName')}</Text>
+              <Text style={styles.brandSubtitle}>{t('fullName')}</Text>
             </View>
           </View>
           <View style={styles.govtPill}>
-            <Text style={styles.govtPillText}>Health & Family Welfare Dept, GNCTD</Text>
+            <Text style={styles.govtPillText}>{t('deptFull')}</Text>
           </View>
         </View>
 
         {/* Login Form Card */}
         <View style={styles.card}>
-          <Text style={styles.welcomeTitle}>Welcome Back</Text>
+          <Text style={styles.welcomeTitle}>{t('welcomeBack')}</Text>
           <Text style={styles.welcomeSubtitle}>
-            Sign in with your government employee ID or official email.
+            {t('loginSubtitle')}
           </Text>
 
           {errorMessage ? (
@@ -111,26 +145,26 @@ export const LoginScreen = () => {
           ) : null}
 
           <InputField
-            label="Email or Employee ID"
+            label={t('emailOrIdLabel')}
             value={identifier}
             onChangeText={(txt) => {
               setIdentifier(txt);
               if (errorMessage) setErrorMessage('');
             }}
-            placeholder="e.g. staff@hdims.delhi.gov.in or EMP-HOS-101"
+            placeholder={t('emailOrIdPlaceholder')}
             icon="person-outline"
             required
             autoCapitalize="none"
           />
 
           <InputField
-            label="Password"
+            label={t('passwordLabel')}
             value={password}
             onChangeText={(txt) => {
               setPassword(txt);
               if (errorMessage) setErrorMessage('');
             }}
-            placeholder="Enter password"
+            placeholder={t('passwordPlaceholder')}
             icon="lock-closed-outline"
             required
             secureTextEntry={!showPassword}
@@ -150,12 +184,12 @@ export const LoginScreen = () => {
 
           <View style={styles.forgotRow}>
             <TouchableOpacity onPress={handleForgotPassword}>
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={styles.forgotText}>{t('forgotPassword')}</Text>
             </TouchableOpacity>
           </View>
 
           <Button
-            title="Sign In to Portal"
+            title={t('signInBtn')}
             onPress={handleLogin}
             loading={loading}
             size="large"

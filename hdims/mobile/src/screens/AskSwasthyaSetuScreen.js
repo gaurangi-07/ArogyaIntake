@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { Header } from '../components/Header';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { insightsApi } from '../services/api';
 
 const QUICK_QUESTIONS = [
@@ -25,6 +26,7 @@ const QUICK_QUESTIONS = [
 
 export const AskSwasthyaSetuScreen = ({ navigation }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const flatListRef = useRef(null);
 
   const getInitialScopeText = () => {
@@ -194,8 +196,8 @@ export const AskSwasthyaSetuScreen = ({ navigation }) => {
       style={styles.container}
     >
       <Header
-        title="Ask SwasthyaSetu AI"
-        subtitle="Grounded Healthcare Data Assistant"
+        title={t('askAiTitle')}
+        subtitle={t('askAiSub')}
         showNotification={false}
       />
 

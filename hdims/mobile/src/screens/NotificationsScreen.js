@@ -12,8 +12,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { Header } from '../components/Header';
 import { notificationApi } from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 export const NotificationsScreen = () => {
+  const { t } = useLanguage();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -71,16 +73,18 @@ export const NotificationsScreen = () => {
   return (
     <View style={styles.container}>
       <Header
-        title="Notifications & Alerts"
-        subtitle="Reporting Communications & Actions"
+        title={t('notificationsTitle')}
+        subtitle={t('notificationsSub')}
         showNotification={false}
       />
 
       <View style={styles.actionsBar}>
-        <Text style={styles.countText}>{notifications.filter((n) => !n.isRead).length} unread</Text>
+        <Text style={styles.countText}>
+          {notifications.filter((n) => !n.isRead).length} {t('unreadLabel')}
+        </Text>
         {notifications.some((n) => !n.isRead) && (
           <TouchableOpacity onPress={handleMarkAllRead}>
-            <Text style={styles.markAllText}>Mark all as read</Text>
+            <Text style={styles.markAllText}>{t('markAllRead')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -125,8 +129,8 @@ export const NotificationsScreen = () => {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Ionicons name="notifications-off-outline" size={44} color={COLORS.textMuted} />
-              <Text style={styles.emptyTitle}>No Notifications</Text>
-              <Text style={styles.emptySub}>You have no pending healthcare reporting alerts.</Text>
+              <Text style={styles.emptyTitle}>{t('noNotifications')}</Text>
+              <Text style={styles.emptySub}>{t('noNotificationsSub')}</Text>
             </View>
           }
         />

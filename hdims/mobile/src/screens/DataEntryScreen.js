@@ -17,7 +17,9 @@ import { Button } from '../components/Button';
 import { ConfirmationModal } from '../components/ConfirmationModal';
 import { DocumentAttachmentCard } from '../components/DocumentAttachmentCard';
 import { ActionLifecycleModal } from '../components/ActionLifecycleModal';
+import { VoiceEntryModal } from '../components/VoiceEntryModal';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { reportApi } from '../services/api';
 import { offlineStorage } from '../services/offlineStorage';
 import { notificationService } from '../services/notificationService';
@@ -29,23 +31,25 @@ const MONTHS = [
 
 const YEARS = [2024, 2025, 2026];
 
-const SECTIONS = [
-  { id: 1, title: 'Facility Info', icon: 'business-outline' },
-  { id: 2, title: 'Patients', icon: 'people-outline' },
-  { id: 3, title: 'MCH', icon: 'heart-outline' },
-  { id: 4, title: 'Infrastructure', icon: 'bed-outline' },
-  { id: 5, title: 'Schemes', icon: 'ribbon-outline' },
-  { id: 6, title: 'Evidence', icon: 'camera-outline' },
-];
-
 export const DataEntryScreen = ({ navigation, route }) => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const editReport = route.params?.report || null;
+
+  const SECTIONS = [
+    { id: 1, title: t('sec1Short'), icon: 'business-outline' },
+    { id: 2, title: t('sec2Short'), icon: 'people-outline' },
+    { id: 3, title: t('sec3Short'), icon: 'heart-outline' },
+    { id: 4, title: t('sec4Short'), icon: 'bed-outline' },
+    { id: 5, title: t('sec5Short'), icon: 'ribbon-outline' },
+    { id: 6, title: t('sec6Short'), icon: 'camera-outline' },
+  ];
 
   const [currentStep, setCurrentStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
 
   // Real-time Action Lifecycle State
   const [showLifecycleModal, setShowLifecycleModal] = useState(false);
@@ -193,33 +197,91 @@ export const DataEntryScreen = ({ navigation, route }) => {
     }
   };
 
-  const buildPayload = (status) => {
+  const buildPayload = (status, overrideFields = {}) => {
+    const merged = { ...formData, ...overrideFields };
+    const total = parseInt(merged.totalBeds, 10) || 0;
+    const occupied = parseInt(merged.occupiedBeds, 10) || 0;
+    const available = Math.max(0, total - occupied);
+
     return {
       hospitalId: user?.hospitalId,
-      reportingMonth: formData.reportingMonth,
-      reportingYear: parseInt(formData.reportingYear, 10),
-      opdPatients: parseInt(formData.opdPatients, 10) || 0,
-      ipdAdmissions: parseInt(formData.ipdAdmissions, 10) || 0,
-      emergencyCases: parseInt(formData.emergencyCases, 10) || 0,
-      discharges: parseInt(formData.discharges, 10) || 0,
-      deaths: parseInt(formData.deaths, 10) || 0,
-      pregnanciesRegistered: parseInt(formData.pregnanciesRegistered, 10) || 0,
-      antenatalCheckups: parseInt(formData.antenatalCheckups, 10) || 0,
-      institutionalDeliveries: parseInt(formData.institutionalDeliveries, 10) || 0,
-      immunizations: parseInt(formData.immunizations, 10) || 0,
-      totalBeds: parseInt(formData.totalBeds, 10) || 0,
-      occupiedBeds: parseInt(formData.occupiedBeds, 10) || 0,
-      availableBeds: parseInt(formData.availableBeds, 10) || 0,
-      doctors: parseInt(formData.doctors, 10) || 0,
-      nurses: parseInt(formData.nurses, 10) || 0,
-      equipmentAvailable: parseInt(formData.equipmentAvailable, 10) || 0,
-      beneficiariesRegistered: parseInt(formData.beneficiariesRegistered, 10) || 0,
-      beneficiariesTreated: parseInt(formData.beneficiariesTreated, 10) || 0,
-      applicationsProcessed: parseInt(formData.applicationsProcessed, 10) || 0,
-      pendingApplications: parseInt(formData.pendingApplications, 10) || 0,
-      documentEvidence: formData.documentEvidence,
+      reportingMonth: merged.reportingMonth,
+      reportingYear: parseInt(merged.reportingYear, 10),
+      opdPatients: parseInt(merged.opdPatients, 10) || 0,
+      ipdAdmissions: parseInt(merged.ipdAdmissions, 10) || 0,
+      emergencyCases: parseInt(merged.emergencyCases, 10) || 0,
+      discharges: parseInt(merged.discharges, 10) || 0,
+      deaths: parseInt(merged.deaths, 10) || 0,
+      pregnanciesRegistered: parseInt(merged.pregnanciesRegistered, 10) || 0,
+      antenatalCheckups: parseInt(merged.antenatalCheckups, 10) || 0,
+      institutionalDeliveries: parseInt(merged.institutionalDeliveries, 10) || 0,
+      immunizations: parseInt(merged.immunizations, 10) || 0,
+      totalBeds: total,
+      occupiedBeds: occupied,
+      availableBeds: available,
+      doctors: parseInt(merged.doctors, 10) || 0,
+      nurses: parseInt(merged.nurses, 10) || 0,
+      equipmentAvailable: parseInt(merged.equipmentAvailable, 10) || 0,
+      beneficiariesRegistered: parseInt(merged.beneficiariesRegistered, 10) || 0,
+      beneficiariesTreated: parseInt(merged.beneficiariesTreated, 10) || 0,
+      applicationsProcessed: parseInt(merged.applicationsProcessed, 10) || 0,
+      pendingApplications: parseInt(merged.pendingApplications, 10) || 0,
+      documentEvidence: merged.documentEvidence,
       status,
     };
+  };
+
+  const applyVoiceFields = (fieldsMap) => {
+    setFormData((prev) => {
+      const next = { ...prev, ...fieldsMap };
+      const total = parseInt(next.totalBeds, 10) || 0;
+      const occupied = parseInt(next.occupiedBeds, 10) || 0;
+      next.availableBeds = String(Math.max(0, total - occupied));
+      return next;
+    });
+
+    if (fieldsMap.opdPatients || fieldsMap.ipdAdmissions || fieldsMap.emergencyCases) {
+      setCurrentStep(2);
+    } else if (fieldsMap.totalBeds || fieldsMap.occupiedBeds || fieldsMap.doctors) {
+      setCurrentStep(4);
+    }
+
+    const count = Object.keys(fieldsMap).length;
+    Alert.alert(
+      language === 'hi' ? 'वॉइस डेटा भरा गया' : 'Voice Data Applied',
+      language === 'hi'
+        ? `${count} फ़ील्ड सफलतापूर्वक भर दिए गए हैं। कृपया फॉर्म जांचें।`
+        : `${count} field(s) automatically filled from your voice input. Please review before submitting.`
+    );
+  };
+
+  const handleVoiceApplyAndSaveDraft = async (fieldsMap) => {
+    applyVoiceFields(fieldsMap);
+    setSavingDraft(true);
+    const payload = buildPayload('DRAFT', fieldsMap);
+    try {
+      if (editReport?.id) {
+        await reportApi.update(editReport.id, payload);
+      } else {
+        await reportApi.create(payload);
+      }
+      Alert.alert(
+        language === 'hi' ? 'ड्राफ्ट सहेजा गया' : 'Draft Saved',
+        language === 'hi'
+          ? 'वॉइस द्वारा भरा गया रिपोर्ट ड्राफ्ट सहेज लिया गया है।'
+          : 'Voice-captured report draft has been verified and saved.'
+      );
+    } catch (err) {
+      await offlineStorage.saveDraft(payload);
+      Alert.alert(
+        language === 'hi' ? 'ऑफ़लाइन ड्राफ्ट सहेजा गया' : 'Saved Offline',
+        language === 'hi'
+          ? 'डिवाइस पर सुरक्षित रूप से ड्राफ्ट सहेजा गया।'
+          : 'Draft safely saved on device.'
+      );
+    } finally {
+      setSavingDraft(false);
+    }
   };
 
   const handleSaveDraft = async () => {
@@ -282,10 +344,10 @@ export const DataEntryScreen = ({ navigation, route }) => {
       setLifecycleStage('dispatching');
       await new Promise((r) => setTimeout(r, 500));
 
-      // Trigger OS-level notification on device
+      // Trigger OS-level notification on device (localized EN/HI)
       await notificationService.sendLocalNotification({
-        title: 'Report Submitted ✓',
-        body: `Report #${resultReport.id.slice(0, 8).toUpperCase()} for ${formData.reportingMonth} ${formData.reportingYear} dispatched to CDMO.`,
+        title: t('notifSubmittedTitle'),
+        body: t('notifSubmittedBody'),
         data: { reportId: resultReport.id },
       });
 
@@ -320,8 +382,8 @@ export const DataEntryScreen = ({ navigation, route }) => {
       style={styles.container}
     >
       <Header
-        title={editReport ? 'Update Report' : 'Healthcare Data Entry'}
-        subtitle={`Section ${currentStep} of 6: ${SECTIONS[currentStep - 1].title}`}
+        title={editReport ? t('updateReportTitle') : t('dataEntryTitle')}
+        subtitle={`${t('sectionOf')} ${currentStep} ${t('ofTotal')}: ${SECTIONS[currentStep - 1].title}`}
         showNotification={false}
       />
 
@@ -375,39 +437,57 @@ export const DataEntryScreen = ({ navigation, route }) => {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* Voice Data Entry Assistant Banner */}
+        <TouchableOpacity
+          style={styles.voiceBanner}
+          onPress={() => setShowVoiceModal(true)}
+          activeOpacity={0.85}
+        >
+          <View style={styles.voiceIconCircle}>
+            <Ionicons name="mic" size={20} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.voiceTitle}>{t('voiceBannerTitle')}</Text>
+            <Text style={styles.voiceSub} numberOfLines={2}>{t('voiceBannerSub')}</Text>
+          </View>
+          <View style={styles.voiceActionPill}>
+            <Text style={styles.voiceActionText}>{t('voiceStartBtn')}</Text>
+          </View>
+        </TouchableOpacity>
+
         {/* SECTION 1: Hospital Information */}
         {currentStep === 1 && (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="business" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.cardTitle}>Section 1: Hospital Information</Text>
+              <Text style={styles.cardTitle}>{t('sec1Title')}</Text>
             </View>
 
             <InputField
-              label="Hospital Name"
+              label={t('hospitalName')}
               value={user?.hospital?.name || 'Lok Nayak Hospital (LNJP)'}
               editable={false}
               icon="business-outline"
-              helperText="Automatically populated based on logged-in facility."
+              helperText={t('hospitalAutoHelper')}
             />
 
             <InputField
-              label="Facility ID"
+              label={t('facilityId')}
               value={user?.hospital?.facilityCode || 'DL-HOS-001'}
               editable={false}
               icon="barcode-outline"
             />
 
             <InputField
-              label="District"
+              label={t('district')}
               value={user?.hospital?.district?.name || user?.district?.name || 'Central Delhi'}
               editable={false}
               icon="map-outline"
             />
 
-            <Text style={styles.inputGroupLabel}>Reporting Period *</Text>
+            <Text style={styles.inputGroupLabel}>{t('reportingPeriod')} *</Text>
             
-            <Text style={styles.fieldSubLabel}>Select Month:</Text>
+            <Text style={styles.fieldSubLabel}>{t('selectMonth')}</Text>
             <View style={styles.chipsContainer}>
               {MONTHS.map((m) => {
                 const selected = formData.reportingMonth === m;
@@ -425,7 +505,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
               })}
             </View>
 
-            <Text style={[styles.fieldSubLabel, { marginTop: 12 }]}>Select Year:</Text>
+            <Text style={[styles.fieldSubLabel, { marginTop: 12 }]}>{t('selectYear')}</Text>
             <View style={styles.chipsContainer}>
               {YEARS.map((y) => {
                 const selected = formData.reportingYear === y;
@@ -450,11 +530,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="people" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.cardTitle}>Section 2: Patient Statistics</Text>
+              <Text style={styles.cardTitle}>{t('sec2Title')}</Text>
             </View>
 
             <InputField
-              label="Total OPD Patients"
+              label={t('opdPatients')}
               value={formData.opdPatients}
               onChangeText={(v) => updateField('opdPatients', v)}
               placeholder="e.g. 15400"
@@ -462,11 +542,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="body-outline"
               error={errors.opdPatients}
-              helperText="Count of outpatients registered in reporting month."
+              helperText={t('opdHelper')}
             />
 
             <InputField
-              label="Total IPD Admissions"
+              label={t('ipdAdmissions')}
               value={formData.ipdAdmissions}
               onChangeText={(v) => updateField('ipdAdmissions', v)}
               placeholder="e.g. 2100"
@@ -474,11 +554,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="bed-outline"
               error={errors.ipdAdmissions}
-              helperText="Inpatients admitted during this period."
+              helperText={t('ipdHelper')}
             />
 
             <InputField
-              label="Emergency Cases Handled"
+              label={t('emergencyCases')}
               value={formData.emergencyCases}
               onChangeText={(v) => updateField('emergencyCases', v)}
               placeholder="e.g. 980"
@@ -489,7 +569,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Total Discharges"
+              label={t('discharges')}
               value={formData.discharges}
               onChangeText={(v) => updateField('discharges', v)}
               placeholder="e.g. 1950"
@@ -500,7 +580,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Total Inpatient Deaths"
+              label={t('deaths')}
               value={formData.deaths}
               onChangeText={(v) => updateField('deaths', v)}
               placeholder="e.g. 42"
@@ -508,7 +588,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="pulse-outline"
               error={errors.deaths}
-              helperText="Total reported clinical deaths in IPD."
+              helperText={t('deathsHelper')}
             />
           </View>
         )}
@@ -518,11 +598,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="heart" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.cardTitle}>Section 3: Maternal & Child Healthcare</Text>
+              <Text style={styles.cardTitle}>{t('sec3Title')}</Text>
             </View>
 
             <InputField
-              label="Pregnancies Registered"
+              label={t('pregnanciesRegistered')}
               value={formData.pregnanciesRegistered}
               onChangeText={(v) => updateField('pregnanciesRegistered', v)}
               placeholder="e.g. 680"
@@ -533,7 +613,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Antenatal Checkups (ANC)"
+              label={t('antenatalCheckups')}
               value={formData.antenatalCheckups}
               onChangeText={(v) => updateField('antenatalCheckups', v)}
               placeholder="e.g. 1720"
@@ -541,11 +621,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="medkit-outline"
               error={errors.antenatalCheckups}
-              helperText="Total ANC visits recorded in facility."
+              helperText={t('ancHelper')}
             />
 
             <InputField
-              label="Institutional Deliveries"
+              label={t('institutionalDeliveries')}
               value={formData.institutionalDeliveries}
               onChangeText={(v) => updateField('institutionalDeliveries', v)}
               placeholder="e.g. 460"
@@ -556,7 +636,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Child Immunizations Administered"
+              label={t('immunizations')}
               value={formData.immunizations}
               onChangeText={(v) => updateField('immunizations', v)}
               placeholder="e.g. 2100"
@@ -564,7 +644,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="shield-checkmark-outline"
               error={errors.immunizations}
-              helperText="Includes BCG, DPT, Polio, and Measles doses."
+              helperText={t('immunizationsHelper')}
             />
           </View>
         )}
@@ -574,11 +654,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="bed" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.cardTitle}>Section 4: Healthcare Infrastructure</Text>
+              <Text style={styles.cardTitle}>{t('sec4Title')}</Text>
             </View>
 
             <InputField
-              label="Total Hospital Beds Capacity"
+              label={t('totalBeds')}
               value={formData.totalBeds}
               onChangeText={(v) => updateField('totalBeds', v)}
               placeholder="e.g. 2000"
@@ -589,7 +669,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Occupied Beds"
+              label={t('occupiedBeds')}
               value={formData.occupiedBeds}
               onChangeText={(v) => updateField('occupiedBeds', v)}
               placeholder="e.g. 1650"
@@ -597,23 +677,23 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="bed-outline"
               error={errors.occupiedBeds}
-              helperText="Cannot exceed total bed capacity."
+              helperText={t('occupiedBedsHelper')}
             />
 
             {/* Computed Available Beds Banner */}
             <View style={styles.computedBanner}>
               <View style={styles.computedHeader}>
                 <Ionicons name="calculator-outline" size={16} color={COLORS.primary} />
-                <Text style={styles.computedTitle}>Calculated Available Beds</Text>
+                <Text style={styles.computedTitle}>{t('calculatedAvailableBeds')}</Text>
               </View>
               <Text style={styles.computedValue}>{formData.availableBeds}</Text>
               <Text style={styles.computedSub}>
-                Formula: Total Beds ({formData.totalBeds || 0}) - Occupied Beds ({formData.occupiedBeds || 0})
+                {t('totalBeds')}: {formData.totalBeds || 0} - {t('occupiedBeds')}: {formData.occupiedBeds || 0}
               </Text>
             </View>
 
             <InputField
-              label="Number of Active Doctors"
+              label={t('doctors')}
               value={formData.doctors}
               onChangeText={(v) => updateField('doctors', v)}
               placeholder="e.g. 450"
@@ -624,7 +704,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Number of Nurses / Nursing Staff"
+              label={t('nurses')}
               value={formData.nurses}
               onChangeText={(v) => updateField('nurses', v)}
               placeholder="e.g. 820"
@@ -635,13 +715,13 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Available Functional Medical Equipment"
+              label={t('equipmentAvailable')}
               value={formData.equipmentAvailable}
               onChangeText={(v) => updateField('equipmentAvailable', v)}
               placeholder="e.g. 195"
               numeric
               icon="hardware-chip-outline"
-              helperText="Verified functional ventilators, dialysis, and ICU monitors."
+              helperText={t('equipmentHelper')}
             />
           </View>
         )}
@@ -651,11 +731,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Ionicons name="ribbon" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-              <Text style={styles.cardTitle}>Section 5: Government Health Schemes</Text>
+              <Text style={styles.cardTitle}>{t('sec5Title')}</Text>
             </View>
 
             <InputField
-              label="Total Beneficiaries Registered"
+              label={t('beneficiariesRegistered')}
               value={formData.beneficiariesRegistered}
               onChangeText={(v) => updateField('beneficiariesRegistered', v)}
               placeholder="e.g. 3850"
@@ -663,11 +743,11 @@ export const DataEntryScreen = ({ navigation, route }) => {
               required
               icon="card-outline"
               error={errors.beneficiariesRegistered}
-              helperText="Delhi Arogya Kosh & Delhi State Health Schemes."
+              helperText={t('schemesHelper')}
             />
 
             <InputField
-              label="Beneficiaries Treated Under Schemes"
+              label={t('beneficiariesTreated')}
               value={formData.beneficiariesTreated}
               onChangeText={(v) => updateField('beneficiariesTreated', v)}
               placeholder="e.g. 3400"
@@ -678,7 +758,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Applications Processed"
+              label={t('applicationsProcessed')}
               value={formData.applicationsProcessed}
               onChangeText={(v) => updateField('applicationsProcessed', v)}
               placeholder="e.g. 420"
@@ -687,7 +767,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
             />
 
             <InputField
-              label="Pending Applications"
+              label={t('pendingApplications')}
               value={formData.pendingApplications}
               onChangeText={(v) => updateField('pendingApplications', v)}
               placeholder="e.g. 28"
@@ -718,7 +798,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
         <View style={styles.navRow}>
           {currentStep > 1 && (
             <Button
-              title="Previous"
+              title={t('previousBtn')}
               variant="outline"
               onPress={handlePrev}
               icon="arrow-back"
@@ -728,7 +808,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
           )}
 
           <Button
-            title={currentStep === 6 ? 'Review & Submit' : 'Next Step'}
+            title={currentStep === 6 ? t('reviewSubmitBtn') : t('nextStepBtn')}
             variant="primary"
             onPress={handleNext}
             icon={currentStep === 6 ? 'checkmark-circle' : 'arrow-forward'}
@@ -739,7 +819,7 @@ export const DataEntryScreen = ({ navigation, route }) => {
 
         {/* Secondary Save Draft Button */}
         <Button
-          title="Save as Draft"
+          title={t('saveDraftBtn')}
           variant="secondary"
           onPress={handleSaveDraft}
           loading={savingDraft}
@@ -751,10 +831,10 @@ export const DataEntryScreen = ({ navigation, route }) => {
       {/* Confirmation Modal */}
       <ConfirmationModal
         visible={showConfirmModal}
-        title="Confirm Report Submission"
-        message={`You are submitting the healthcare performance report for ${formData.reportingMonth} ${formData.reportingYear}.\n\nOnce submitted, the report will be dispatched to the District Officer for regulatory review and approval.`}
-        confirmText="Confirm & Submit"
-        cancelText="Review Details"
+        title={t('confirmSubmitTitle')}
+        message={`${formData.reportingMonth} ${formData.reportingYear}`}
+        confirmText={t('confirmSubmitBtn')}
+        cancelText={t('reviewDetailsBtn')}
         confirmVariant="primary"
         icon="send"
         loading={submitting}
@@ -791,6 +871,14 @@ export const DataEntryScreen = ({ navigation, route }) => {
         errorMessage={lifecycleError}
         onRetry={handleFinalSubmit}
         onSaveOffline={handleSaveOfflineFromLifecycle}
+      />
+
+      {/* Voice Data Entry Modal */}
+      <VoiceEntryModal
+        visible={showVoiceModal}
+        onClose={() => setShowVoiceModal(false)}
+        onApplyFields={applyVoiceFields}
+        onApplyAndSaveDraft={handleVoiceApplyAndSaveDraft}
       />
     </KeyboardAvoidingView>
   );
@@ -854,6 +942,49 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     paddingBottom: 40,
+  },
+  voiceBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: RADIUS.lg,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary + '50',
+    marginBottom: 14,
+    ...SHADOWS.sm,
+  },
+  voiceIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  voiceTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+  },
+  voiceSub: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+    lineHeight: 14,
+  },
+  voiceActionPill: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    marginLeft: 8,
+  },
+  voiceActionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   card: {
     backgroundColor: COLORS.surface,

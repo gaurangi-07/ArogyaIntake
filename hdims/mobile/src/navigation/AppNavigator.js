@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../utils/theme';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 // Screens
 import { SplashScreen } from '../screens/SplashScreen';
@@ -25,6 +26,7 @@ const Tab = createBottomTabNavigator();
 
 // 1. Hospital Staff Bottom Tab Navigator
 const HospitalTabNavigator = () => {
+  const { t } = useLanguage();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -60,22 +62,22 @@ const HospitalTabNavigator = () => {
       <Tab.Screen
         name="HomeTab"
         component={HospitalDashboardScreen}
-        options={{ tabBarLabel: 'Home' }}
+        options={{ tabBarLabel: t('tabHome') }}
       />
       <Tab.Screen
         name="AddReportTab"
         component={DataEntryScreen}
-        options={{ tabBarLabel: 'Add Report' }}
+        options={{ tabBarLabel: t('tabAddReport') }}
       />
       <Tab.Screen
         name="ReportsTab"
         component={MyReportsScreen}
-        options={{ tabBarLabel: 'Reports' }}
+        options={{ tabBarLabel: t('tabReports') }}
       />
       <Tab.Screen
         name="ProfileTab"
         component={ProfileScreen}
-        options={{ tabBarLabel: 'Profile' }}
+        options={{ tabBarLabel: t('tabProfile') }}
       />
     </Tab.Navigator>
   );
@@ -83,6 +85,7 @@ const HospitalTabNavigator = () => {
 
 // 2. District Officer Bottom Tab Navigator
 const DistrictTabNavigator = () => {
+  const { t } = useLanguage();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -118,22 +121,22 @@ const DistrictTabNavigator = () => {
       <Tab.Screen
         name="DistrictHomeTab"
         component={DistrictOfficerDashboardScreen}
-        options={{ tabBarLabel: 'District' }}
+        options={{ tabBarLabel: t('tabDistrict') }}
       />
       <Tab.Screen
         name="DistrictReportsTab"
         component={MyReportsScreen}
-        options={{ tabBarLabel: 'Review Reports' }}
+        options={{ tabBarLabel: t('tabReviewReports') }}
       />
       <Tab.Screen
         name="DistrictNotifsTab"
         component={NotificationsScreen}
-        options={{ tabBarLabel: 'Alerts' }}
+        options={{ tabBarLabel: t('tabAlerts') }}
       />
       <Tab.Screen
         name="DistrictProfileTab"
         component={ProfileScreen}
-        options={{ tabBarLabel: 'Profile' }}
+        options={{ tabBarLabel: t('tabProfile') }}
       />
     </Tab.Navigator>
   );
@@ -141,6 +144,7 @@ const DistrictTabNavigator = () => {
 
 // 3. Super Admin Bottom Tab Navigator
 const AdminTabNavigator = () => {
+  const { t } = useLanguage();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -178,27 +182,27 @@ const AdminTabNavigator = () => {
       <Tab.Screen
         name="AdminHomeTab"
         component={SuperAdminDashboardScreen}
-        options={{ tabBarLabel: 'State UT' }}
+        options={{ tabBarLabel: t('tabStateUt') }}
       />
       <Tab.Screen
         name="AdminHospitalsTab"
         component={ManageHospitalsScreen}
-        options={{ tabBarLabel: 'Hospitals' }}
+        options={{ tabBarLabel: t('tabHospitals') }}
       />
       <Tab.Screen
         name="AdminReportsTab"
         component={MyReportsScreen}
-        options={{ tabBarLabel: 'Reports' }}
+        options={{ tabBarLabel: t('tabReports') }}
       />
       <Tab.Screen
         name="AdminNotifsTab"
         component={NotificationsScreen}
-        options={{ tabBarLabel: 'Alerts' }}
+        options={{ tabBarLabel: t('tabAlerts') }}
       />
       <Tab.Screen
         name="AdminProfileTab"
         component={ProfileScreen}
-        options={{ tabBarLabel: 'Profile' }}
+        options={{ tabBarLabel: t('tabProfile') }}
       />
     </Tab.Navigator>
   );

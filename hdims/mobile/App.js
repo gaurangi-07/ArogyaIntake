@@ -7,6 +7,7 @@ import { AuthProvider } from './src/context/AuthContext';
 import { LanguageProvider } from './src/context/LanguageContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { notificationService } from './src/services/notificationService';
+import { loadStoredApiBaseUrl } from './src/services/api';
 
 export const navigationRef = createNavigationContainerRef();
 
@@ -14,6 +15,7 @@ export default function App() {
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
+    loadStoredApiBaseUrl();
     // 1. Request notification permissions at launch
     notificationService.requestPermissions();
 

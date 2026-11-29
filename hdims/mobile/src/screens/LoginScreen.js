@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { loadStoredApiBaseUrl, setApiBaseUrl } from '../services/api';
 
 export const LoginScreen = () => {
   const { login } = useAuth();
@@ -24,6 +25,20 @@ export const LoginScreen = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [serverUrl, setServerUrl] = useState('');
+
+  useEffect(() => {
+    loadStoredApiBaseUrl().then((url) => setServerUrl(url));
+  }, []);
+
+  const handleSaveServerUrl = async () => {
+    if (!serverUrl.trim()) return;
+    const saved = await setApiBaseUrl(serverUrl);
+    setServerUrl(saved);
+    setShowServerConfig(false);
+    Alert.alert('Server Updated', `API endpoint set to:\n${saved}`);
+  };
 
   const handleLogin = async () => {
     if (!identifier.trim()) {
@@ -248,6 +263,31 @@ export const LoginScreen = () => {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Server URL Configuration (helpful for APK on LAN / Emulator / Tunnel) */}
+        <TouchableOpacity
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}
+          onPress={() => setShowServerConfig(!showServerConfig)}
+        >
+          <Ionicons name="server-outline" size={13} color={COLORS.textSecondary} style={{ marginRight: 5 }} />
+          <Text style={{ fontSize: 11, color: COLORS.textSecondary, fontWeight: '600' }}>
+            {showServerConfig ? 'Hide Server Settings' : `Server: ${serverUrl || 'Default'}`}
+          </Text>
+        </TouchableOpacity>
+
+        {showServerConfig && (
+          <View style={[styles.demoSection, { marginBottom: 16 }]}>
+            <InputField
+              label="Backend API URL"
+              value={serverUrl}
+              onChangeText={setServerUrl}
+              placeholder="http://11.6.1.156:5001/api"
+              icon="globe-outline"
+              helperText="Use your Mac LAN IP on Wi-Fi, or http://10.0.2.2:5001/api on Android Emulator."
+            />
+            <Button title="Save Server URL" size="small" onPress={handleSaveServerUrl} />
+          </View>
+        )}
 
         <Text style={styles.footerNote}>
           Authorized Government Healthcare Personnel Only. Unlawful access is strictly prohibited under IT Act 2000.

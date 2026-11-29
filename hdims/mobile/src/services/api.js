@@ -2,28 +2,56 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// In Android Emulator localhost is 10.0.2.2; on iOS Simulator or Web it is localhost.
-const getBaseUrl = () => {
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:5001/api';
-  }
-  return 'http://localhost:5001/api';
+const API_URL_STORAGE_KEY = '@hdims_api_url';
+
+// Default LAN host for physical mobile APK builds; localhost on web
+export const DEFAULT_API_BASE_URL =
+  Platform.OS === 'web'
+    ? 'http://localhost:5001/api'
+    : 'http://11.6.1.156:5001/api';
+
+let currentBaseUrl = DEFAULT_API_BASE_URL;
+
+export const getCurrentApiBaseUrl = () => currentBaseUrl;
+
+export const setApiBaseUrl = async (newUrl) => {
+  const cleaned = (newUrl || '').trim().replace(/\/+$/, '');
+  const finalUrl = cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+  currentBaseUrl = finalUrl;
+  api.defaults.baseURL = finalUrl;
+  await AsyncStorage.setItem(API_URL_STORAGE_KEY, finalUrl);
+  return finalUrl;
 };
 
-export const API_BASE_URL = getBaseUrl();
+export const loadStoredApiBaseUrl = async () => {
+  try {
+    const saved = await AsyncStorage.getItem(API_URL_STORAGE_KEY);
+    if (saved) {
+      currentBaseUrl = saved;
+      api.defaults.baseURL = saved;
+    }
+  } catch (e) {
+    // keep default
+  }
+  return currentBaseUrl;
+};
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: DEFAULT_API_BASE_URL,
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor to attach JWT token
+// Request interceptor to attach JWT token & stored base URL
 api.interceptors.request.use(
   async (config) => {
     try {
+      const savedUrl = await AsyncStorage.getItem(API_URL_STORAGE_KEY);
+      if (savedUrl) {
+        config.baseURL = savedUrl;
+      }
       const token = await AsyncStorage.getItem('@hdims_token');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -43,7 +71,6 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     if (error.response && error.response.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      // Session expired
       await AsyncStorage.removeItem('@hdims_token');
       await AsyncStorage.removeItem('@hdims_user');
     }

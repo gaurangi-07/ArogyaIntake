@@ -7,18 +7,62 @@
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./src/assets/splash.png",
+      "resizeMode": "contain",
       "backgroundColor": "#16834A"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gnctd.hdims"
     },
     "android": {
+      "package": "com.gnctd.hdims",
+      "versionCode": 1,
       "adaptiveIcon": {
+        "foregroundImage": "./src/assets/adaptive-icon.png",
         "backgroundColor": "#16834A"
-      }
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.INTERNET",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HDIMS needs photo library access to attach hospital verification documents.",
+          "cameraPermission": "HDIMS needs camera access to capture physical hospital registers."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "HDIMS needs microphone access for voice-assisted healthcare data entry."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d89da741-caca-45c1-b119-80a2db876e61"
+      }
+    },
+    "owner": "gxnx"
   }
 }

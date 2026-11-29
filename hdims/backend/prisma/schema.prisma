@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(uuid())
+  name         String
+  email        String          @unique
+  password     String
+  employeeId   String          @unique
+  role         String          // HOSPITAL_STAFF, DISTRICT_OFFICER, SUPER_ADMIN
+  designation  String?         @default("Healthcare Officer")
+  hospitalId   String?
+  districtId   String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  hospital     Hospital?       @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+  district     District?       @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  approvals    Approval[]
+  notifications Notification[]
+  historyLogs  ReportHistory[]
+
+  @@map("users")
+}
+
+model District {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  hospitals Hospital[]
+  users     User[]
+
+  @@map("districts")
+}
+
+model Hospital {
+  id           String         @id @default(uuid())
+  name         String
+  facilityCode String         @unique
+  districtId   String
+  address      String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  district     District       @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  users        User[]
+  reports      HealthReport[]
+
+  @@map("hospitals")
+}
+
+model HealthReport {
+  id                      String          @id @default(uuid())
+  hospitalId              String
+  reportingMonth          String
+  reportingYear           Int
+  
+  // Section 2: Patient Statistics
+  opdPatients             Int             @default(0)
+  ipdAdmissions           Int             @default(0)
+  emergencyCases          Int             @default(0)
+  discharges              Int             @default(0)
+  deaths                  Int             @default(0)
+
+  // Section 3: Maternal & Child Healthcare
+  pregnanciesRegistered   Int             @default(0)
+  antenatalCheckups       Int             @default(0)
+  institutionalDeliveries Int             @default(0)
+  immunizations           Int             @default(0)
+
+  // Section 4: Healthcare Infrastructure
+  totalBeds               Int             @default(0)
+  occupiedBeds            Int             @default(0)
+  availableBeds           Int             @default(0)
+  doctors                 Int             @default(0)
+  nurses                  Int             @default(0)
+  equipmentAvailable      Int             @default(0)
+
+  // Section 5: Government Health Schemes
+  beneficiariesRegistered Int             @default(0)
+  beneficiariesTreated    Int             @default(0)
+  applicationsProcessed   Int             @default(0)
+  pendingApplications     Int             @default(0)
+
+  // Status & Timestamps
+  status                  String          @default("DRAFT") // DRAFT, SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED
+  submittedAt             DateTime?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  hospital                Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  approvals               Approval[]
+  history                 ReportHistory[]
+
+  @@unique([hospitalId, reportingMonth, reportingYear])
+  @@map("health_reports")
+}
+
+model Approval {
+  id         String       @id @default(uuid())
+  reportId   String
+  officerId  String
+  status     String       // APPROVED, REJECTED, UNDER_REVIEW
+  remarks    String?
+  createdAt  DateTime     @default(now())
+
+  report     HealthReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  officer    User         @relation(fields: [officerId], references: [id], onDelete: Cascade)
+
+  @@map("approvals")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model ReportHistory {
+  id             String       @id @default(uuid())
+  reportId       String
+  changedBy      String
+  previousStatus String
+  newStatus      String
+  remarks        String?
+  createdAt      DateTime     @default(now())
+
+  report         HealthReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [changedBy], references: [id], onDelete: Cascade)
+
+  @@map("report_histories")
+}

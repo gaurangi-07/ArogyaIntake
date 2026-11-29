@@ -14,6 +14,7 @@ import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { Header } from '../components/Header';
 import { StatCard } from '../components/StatCard';
 import { StatusBadge } from '../components/StatusBadge';
+import { InsightsSection } from '../components/InsightsSection';
 import { useAuth } from '../context/AuthContext';
 import { dashboardApi } from '../services/api';
 
@@ -141,6 +142,12 @@ export const DistrictOfficerDashboardScreen = ({ navigation }) => {
             />
           </View>
         </View>
+
+        {/* Actionable Insights & Ask SwasthyaSetu AI */}
+        <InsightsSection
+          insights={districtData?.insights || []}
+          onAskAiPress={() => navigation.navigate('AskSwasthyaSetu')}
+        />
 
         {/* Action Needed: Pending Submissions for Officer Review */}
         <View style={styles.sectionHeaderRow}>

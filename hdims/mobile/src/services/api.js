@@ -92,4 +92,9 @@ export const notificationApi = {
   markAllRead: () => api.put('/notifications/read-all'),
 };
 
+export const insightsApi = {
+  getInsights: () => api.get('/insights'),
+  askAi: (question) => api.post('/insights/ask', { question }),
+};
+
 export default api;

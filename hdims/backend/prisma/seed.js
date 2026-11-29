@@ -96,7 +96,7 @@ async function main() {
   });
 
   // Seeded prompt table hospitals (H001, H002, H003)
-  await prisma.hospital.create({
+  const cityHosp = await prisma.hospital.create({
     data: {
       name: 'City Hospital',
       facilityCode: 'H001',
@@ -107,7 +107,7 @@ async function main() {
     },
   });
 
-  await prisma.hospital.create({
+  const greenHosp = await prisma.hospital.create({
     data: {
       name: 'Green Hospital',
       facilityCode: 'H002',
@@ -118,7 +118,7 @@ async function main() {
     },
   });
 
-  await prisma.hospital.create({
+  const metroHosp = await prisma.hospital.create({
     data: {
       name: 'Metro Hospital',
       facilityCode: 'H003',
@@ -368,6 +368,184 @@ async function main() {
       status: 'REJECTED',
       remarks: 'Discrepancy noted in IPD admissions versus bed occupancy records. Please verify Ward 3 register and resubmit.',
       createdAt: new Date('2024-11-05T10:00:00Z'),
+    },
+  });
+
+  // Report 6: LNJP Hospital - August 2024 (Approved - gives 3-month trend Aug->Sep->Oct)
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: lnjp.id,
+      reportingMonth: 'August',
+      reportingYear: 2024,
+      opdPatients: 13500,
+      ipdAdmissions: 1740,
+      emergencyCases: 880,
+      discharges: 1650,
+      deaths: 40,
+      pregnanciesRegistered: 590,
+      antenatalCheckups: 1460,
+      institutionalDeliveries: 390,
+      immunizations: 1720,
+      totalBeds: 2000,
+      occupiedBeds: 1620,
+      availableBeds: 380,
+      doctors: 445,
+      nurses: 810,
+      equipmentAvailable: 192,
+      beneficiariesRegistered: 3250,
+      beneficiariesTreated: 2800,
+      applicationsProcessed: 310,
+      pendingApplications: 22,
+      status: 'APPROVED',
+      submittedAt: new Date('2024-09-02T10:00:00Z'),
+    },
+  });
+
+  // Report 7 & 8: City Hospital (H001) - Sept (OPD 2000) -> Oct (OPD 1400: -30% decrease + low beds 10/150)
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: cityHosp.id,
+      reportingMonth: 'September',
+      reportingYear: 2024,
+      opdPatients: 2000,
+      ipdAdmissions: 310,
+      emergencyCases: 140,
+      discharges: 295,
+      deaths: 6,
+      pregnanciesRegistered: 85,
+      antenatalCheckups: 210,
+      institutionalDeliveries: 60,
+      immunizations: 240,
+      totalBeds: 150,
+      occupiedBeds: 120,
+      availableBeds: 30,
+      doctors: 42,
+      nurses: 88,
+      equipmentAvailable: 35,
+      beneficiariesRegistered: 520,
+      beneficiariesTreated: 460,
+      applicationsProcessed: 55,
+      pendingApplications: 5,
+      status: 'APPROVED',
+      submittedAt: new Date('2024-10-03T09:00:00Z'),
+    },
+  });
+
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: cityHosp.id,
+      reportingMonth: 'October',
+      reportingYear: 2024,
+      opdPatients: 1400, // Exact 30% decrease!
+      ipdAdmissions: 290,
+      emergencyCases: 195, // +39% spike in emergency cases
+      discharges: 270,
+      deaths: 8,
+      pregnanciesRegistered: 80,
+      antenatalCheckups: 190,
+      institutionalDeliveries: 52,
+      immunizations: 180,
+      totalBeds: 150,
+      occupiedBeds: 140, // 93.3% occupied -> insufficient available beds (10)
+      availableBeds: 10,
+      doctors: 42,
+      nurses: 88,
+      equipmentAvailable: 35,
+      beneficiariesRegistered: 540,
+      beneficiariesTreated: 440,
+      applicationsProcessed: 50,
+      pendingApplications: 12,
+      status: 'SUBMITTED',
+      submittedAt: new Date('2024-11-03T11:30:00Z'),
+    },
+  });
+
+  // Report 9 & 10: Green Hospital (H002, South Delhi) - Increasing load + declining scheme coverage + low vaccination district
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: greenHosp.id,
+      reportingMonth: 'September',
+      reportingYear: 2024,
+      opdPatients: 3100,
+      ipdAdmissions: 420,
+      emergencyCases: 210,
+      discharges: 400,
+      deaths: 9,
+      pregnanciesRegistered: 110,
+      antenatalCheckups: 260,
+      institutionalDeliveries: 85,
+      immunizations: 320,
+      totalBeds: 200,
+      occupiedBeds: 155,
+      availableBeds: 45,
+      doctors: 65,
+      nurses: 120,
+      equipmentAvailable: 50,
+      beneficiariesRegistered: 950,
+      beneficiariesTreated: 800,
+      applicationsProcessed: 110,
+      pendingApplications: 10,
+      status: 'APPROVED',
+      submittedAt: new Date('2024-10-04T10:15:00Z'),
+    },
+  });
+
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: greenHosp.id,
+      reportingMonth: 'October',
+      reportingYear: 2024,
+      opdPatients: 4200, // +35.5% surge in OPD patient load
+      ipdAdmissions: 540,
+      emergencyCases: 245,
+      discharges: 510,
+      deaths: 11,
+      pregnanciesRegistered: 125,
+      antenatalCheckups: 290,
+      institutionalDeliveries: 92,
+      immunizations: 210, // Low vaccination coverage in South Delhi
+      totalBeds: 200,
+      occupiedBeds: 178, // 89% occupied -> low beds (22)
+      availableBeds: 22,
+      doctors: 65,
+      nurses: 120,
+      equipmentAvailable: 50,
+      beneficiariesRegistered: 980,
+      beneficiariesTreated: 620, // -22.5% declining scheme coverage
+      applicationsProcessed: 85,
+      pendingApplications: 38,
+      status: 'APPROVED',
+      submittedAt: new Date('2024-11-04T14:00:00Z'),
+    },
+  });
+
+  // Report 11: Metro Hospital (H003, East Delhi) - August 2024
+  await prisma.healthReport.create({
+    data: {
+      hospitalId: metroHosp.id,
+      reportingMonth: 'August',
+      reportingYear: 2024,
+      opdPatients: 2400,
+      ipdAdmissions: 260,
+      emergencyCases: 130,
+      discharges: 250,
+      deaths: 5,
+      pregnanciesRegistered: 95,
+      antenatalCheckups: 230,
+      institutionalDeliveries: 68,
+      immunizations: 410,
+      totalBeds: 100,
+      occupiedBeds: 72,
+      availableBeds: 28,
+      doctors: 30,
+      nurses: 64,
+      equipmentAvailable: 28,
+      beneficiariesRegistered: 610,
+      beneficiariesTreated: 550,
+      applicationsProcessed: 70,
+      pendingApplications: 6,
+      status: 'APPROVED',
+      submittedAt: new Date('2024-09-04T12:00:00Z'),
     },
   });
 

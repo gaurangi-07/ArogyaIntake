@@ -16,6 +16,7 @@ import { ReportDetailScreen } from '../screens/ReportDetailScreen';
 import { DistrictOfficerDashboardScreen } from '../screens/DistrictOfficerDashboardScreen';
 import { SuperAdminDashboardScreen } from '../screens/SuperAdminDashboardScreen';
 import { ManageHospitalsScreen } from '../screens/ManageHospitalsScreen';
+import { AskSwasthyaSetuScreen } from '../screens/AskSwasthyaSetuScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 
@@ -234,6 +235,7 @@ export const AppNavigator = () => {
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="DataEntry" component={DataEntryScreen} />
           <Stack.Screen name="ManageHospitals" component={ManageHospitalsScreen} />
+          <Stack.Screen name="AskSwasthyaSetu" component={AskSwasthyaSetuScreen} />
         </>
       )}
     </Stack.Navigator>

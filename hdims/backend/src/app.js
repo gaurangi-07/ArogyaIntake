@@ -9,6 +9,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const approvalRoutes = require('./routes/approvalRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const insightsRoutes = require('./routes/insightsRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -37,6 +38,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/approvals', approvalRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/insights', insightsRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

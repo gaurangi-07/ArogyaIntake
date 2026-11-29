@@ -1,4 +1,5 @@
 const prisma = require('../utils/prisma');
+const { generateInsights } = require('../services/insightsService');
 
 const getHospitalDashboard = async (req, res, next) => {
   try {
@@ -74,6 +75,8 @@ const getHospitalDashboard = async (req, res, next) => {
     const currentReportingMonth = months[currentDate.getMonth()];
     const currentReportingYear = currentDate.getFullYear();
 
+    const { insights } = await generateInsights(req.user);
+
     res.json({
       success: true,
       dashboard: {
@@ -102,6 +105,7 @@ const getHospitalDashboard = async (req, res, next) => {
         recentSubmissions: reports,
         notifications,
         unreadNotificationsCount,
+        insights,
       },
     });
   } catch (error) {
@@ -190,6 +194,8 @@ const getDistrictDashboard = async (req, res, next) => {
       orderBy: { submittedAt: 'desc' },
     });
 
+    const { insights } = await generateInsights(req.user);
+
     res.json({
       success: true,
       dashboard: {
@@ -207,6 +213,7 @@ const getDistrictDashboard = async (req, res, next) => {
         },
         hospitalStatusList,
         pendingReviewList,
+        insights,
       },
     });
   } catch (error) {
@@ -372,6 +379,8 @@ const getAdminDashboard = async (req, res, next) => {
       take: 8,
     });
 
+    const { insights } = await generateInsights(req.user);
+
     res.json({
       success: true,
       dashboard: {
@@ -387,6 +396,7 @@ const getAdminDashboard = async (req, res, next) => {
         districtPerformance,
         monthlyTrends,
         recentSubmissions,
+        insights,
       },
     });
   } catch (error) {

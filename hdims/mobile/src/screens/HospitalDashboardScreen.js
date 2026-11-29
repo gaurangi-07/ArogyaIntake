@@ -15,6 +15,7 @@ import { Header } from '../components/Header';
 import { StatCard } from '../components/StatCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { InsightsSection } from '../components/InsightsSection';
 import { useAuth } from '../context/AuthContext';
 import { dashboardApi, reportApi } from '../services/api';
 import { offlineStorage } from '../services/offlineStorage';
@@ -257,6 +258,12 @@ export const HospitalDashboardScreen = ({ navigation }) => {
             <Text style={styles.actionSub}>Check submission history</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Actionable Insights & Ask SwasthyaSetu AI */}
+        <InsightsSection
+          insights={dashboardData?.insights || []}
+          onAskAiPress={() => navigation.navigate('AskSwasthyaSetu')}
+        />
 
         {/* Recent Submissions */}
         <View style={styles.sectionHeaderRow}>

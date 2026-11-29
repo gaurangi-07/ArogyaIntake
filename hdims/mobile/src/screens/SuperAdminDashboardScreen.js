@@ -13,6 +13,7 @@ import { COLORS, RADIUS, SHADOWS } from '../utils/theme';
 import { Header } from '../components/Header';
 import { StatCard } from '../components/StatCard';
 import { StatusBadge } from '../components/StatusBadge';
+import { InsightsSection } from '../components/InsightsSection';
 import { useAuth } from '../context/AuthContext';
 import { dashboardApi, hospitalApi } from '../services/api';
 
@@ -251,6 +252,12 @@ export const SuperAdminDashboardScreen = ({ navigation }) => {
             </View>
           </View>
         </View>
+
+        {/* Actionable Insights & Ask SwasthyaSetu AI */}
+        <InsightsSection
+          insights={adminData?.insights || []}
+          onAskAiPress={() => navigation.navigate('AskSwasthyaSetu')}
+        />
 
         {/* District-wise Performance Breakdown */}
         <Text style={[styles.sectionHeading, { marginTop: 16 }]}>DISTRICT-WISE BREAKDOWN</Text>

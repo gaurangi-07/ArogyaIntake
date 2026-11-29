@@ -43,7 +43,9 @@ model Hospital {
   name         String
   facilityCode String         @unique
   districtId   String
-  address      String
+  address      String         @default("Delhi, India")
+  totalBeds    Int            @default(100)
+  isActive     Boolean        @default(true)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 

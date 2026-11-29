@@ -113,6 +113,24 @@ export const SuperAdminDashboardScreen = ({ navigation }) => {
           </View>
         </View>
 
+        {/* Manage Hospitals Quick Action */}
+        <TouchableOpacity
+          style={styles.manageHospitalsBtn}
+          onPress={() => navigation.navigate('ManageHospitals')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.manageHospitalsLeft}>
+            <View style={styles.manageIconCircle}>
+              <Ionicons name="business" size={20} color={COLORS.primary} />
+            </View>
+            <View>
+              <Text style={styles.manageTitle}>Manage Hospitals Registry</Text>
+              <Text style={styles.manageSub}>Add, update, search & filter registered facilities</Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
+        </TouchableOpacity>
+
         {/* Filter Controls Bar */}
         <View style={styles.filterSection}>
           <Text style={styles.filterTitle}>AGGREGATE FILTERS</Text>
@@ -369,6 +387,42 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: 'rgba(255, 255, 255, 0.75)',
     fontWeight: '600',
+  },
+  manageHospitalsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.lg,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary + '40',
+    marginBottom: 16,
+    ...SHADOWS.sm,
+  },
+  manageHospitalsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  manageIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  manageTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  manageSub: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
   filterSection: {
     backgroundColor: COLORS.surface,

@@ -81,6 +81,9 @@ export const hospitalApi = {
   getAll: (params) => api.get('/hospitals', { params }),
   getDistricts: () => api.get('/hospitals/districts'),
   getById: (id) => api.get(`/hospitals/${id}`),
+  create: (data) => api.post('/hospitals', data),
+  update: (id, data) => api.put(`/hospitals/${id}`, data),
+  remove: (id, permanent = false) => api.delete(`/hospitals/${id}${permanent ? '?permanent=true' : ''}`),
 };
 
 export const notificationApi = {

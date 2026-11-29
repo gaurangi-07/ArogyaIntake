@@ -15,6 +15,7 @@ import { MyReportsScreen } from '../screens/MyReportsScreen';
 import { ReportDetailScreen } from '../screens/ReportDetailScreen';
 import { DistrictOfficerDashboardScreen } from '../screens/DistrictOfficerDashboardScreen';
 import { SuperAdminDashboardScreen } from '../screens/SuperAdminDashboardScreen';
+import { ManageHospitalsScreen } from '../screens/ManageHospitalsScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 
@@ -160,6 +161,8 @@ const AdminTabNavigator = () => {
           let iconName;
           if (route.name === 'AdminHomeTab') {
             iconName = focused ? 'speedometer' : 'speedometer-outline';
+          } else if (route.name === 'AdminHospitalsTab') {
+            iconName = focused ? 'business' : 'business-outline';
           } else if (route.name === 'AdminReportsTab') {
             iconName = focused ? 'document-text' : 'document-text-outline';
           } else if (route.name === 'AdminNotifsTab') {
@@ -177,9 +180,14 @@ const AdminTabNavigator = () => {
         options={{ tabBarLabel: 'State UT' }}
       />
       <Tab.Screen
+        name="AdminHospitalsTab"
+        component={ManageHospitalsScreen}
+        options={{ tabBarLabel: 'Hospitals' }}
+      />
+      <Tab.Screen
         name="AdminReportsTab"
         component={MyReportsScreen}
-        options={{ tabBarLabel: 'All Reports' }}
+        options={{ tabBarLabel: 'Reports' }}
       />
       <Tab.Screen
         name="AdminNotifsTab"
@@ -225,6 +233,7 @@ export const AppNavigator = () => {
           <Stack.Screen name="SubmissionSuccess" component={SubmissionSuccessScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="DataEntry" component={DataEntryScreen} />
+          <Stack.Screen name="ManageHospitals" component={ManageHospitalsScreen} />
         </>
       )}
     </Stack.Navigator>

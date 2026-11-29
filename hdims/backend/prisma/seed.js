@@ -46,6 +46,8 @@ async function main() {
       facilityCode: 'DL-HOS-001',
       districtId: centralDelhi.id,
       address: 'Jawaharlal Nehru Marg, Delhi Gate, New Delhi - 110002',
+      totalBeds: 2000,
+      isActive: true,
     },
   });
 
@@ -55,6 +57,8 @@ async function main() {
       facilityCode: 'DL-HOS-002',
       districtId: eastDelhi.id,
       address: 'Taharpur Road, Dilshad Garden, Delhi - 110095',
+      totalBeds: 1800,
+      isActive: true,
     },
   });
 
@@ -64,6 +68,8 @@ async function main() {
       facilityCode: 'DL-HOS-003',
       districtId: westDelhi.id,
       address: 'Clock Tower, Hari Nagar, New Delhi - 110064',
+      totalBeds: 1200,
+      isActive: true,
     },
   });
 
@@ -73,6 +79,8 @@ async function main() {
       facilityCode: 'DL-HOS-004',
       districtId: northDelhi.id,
       address: 'Sector 6, Rohini, Delhi - 110085',
+      totalBeds: 800,
+      isActive: true,
     },
   });
 
@@ -82,10 +90,46 @@ async function main() {
       facilityCode: 'DL-HOS-005',
       districtId: southDelhi.id,
       address: 'Malviya Nagar, New Delhi - 110017',
+      totalBeds: 400,
+      isActive: true,
     },
   });
 
-  console.log('✓ Seeded 5 major Government Hospitals across Delhi.');
+  // Seeded prompt table hospitals (H001, H002, H003)
+  await prisma.hospital.create({
+    data: {
+      name: 'City Hospital',
+      facilityCode: 'H001',
+      districtId: northDelhi.id,
+      address: 'Civil Lines, North Delhi - 110054',
+      totalBeds: 150,
+      isActive: true,
+    },
+  });
+
+  await prisma.hospital.create({
+    data: {
+      name: 'Green Hospital',
+      facilityCode: 'H002',
+      districtId: southDelhi.id,
+      address: 'Green Park, South Delhi - 110016',
+      totalBeds: 200,
+      isActive: true,
+    },
+  });
+
+  await prisma.hospital.create({
+    data: {
+      name: 'Metro Hospital',
+      facilityCode: 'H003',
+      districtId: eastDelhi.id,
+      address: 'Preet Vihar, East Delhi - 110092',
+      totalBeds: 100,
+      isActive: true,
+    },
+  });
+
+  console.log('✓ Seeded major Government Hospitals and Regional Centers (including H001, H002, H003).');
 
   // 3. Create Users
   const defaultPassword = await bcrypt.hash('Password@123', 10);
